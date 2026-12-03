@@ -1,0 +1,165 @@
+{
+  "manifestVersion": 2,
+  "id": "session-stats",
+  "name": "Session Stats",
+  "version": "0.1.0",
+  "description": "在 Orca 底部状态栏显示当前聚焦工作区 Claude Code、Codex 与 Antigravity 会话的生成速度、上下文占比、缓存命中率与耗时（支持在设置中自由开关各项指标与刷新模式）。",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "settings:own" }
+  ],
+  "contributes": {
+    "events": [
+      { "on": "workspace.changed" },
+      { "on": "agent.status.changed" }
+    ],
+    "commands": [
+      {
+        "id": "session-stats.refresh",
+        "title": "Refresh Session Stats"
+      }
+    ],
+    "settings": [
+      {
+        "key": "refreshMode",
+        "title": "刷新模式",
+        "description": "纯事件模式无后台定时器、功耗最低（靠状态事件与文件变更触发）；实时走表会在生成中每秒跳秒。",
+        "type": "string",
+        "enum": ["event", "live"],
+        "enumLabels": ["纯事件省电（默认，无定时器）", "实时走表（生成中每秒跳秒）"],
+        "default": "event"
+      },
+      {
+        "key": "enableCwdFallback",
+        "title": "按工作区目录兜底匹配会话",
+        "description": "关闭后仅追踪 Orca 明确上报 sessionId 的会话（可彻底省去目录扫描；在空白终端手动运行 CLI 或匹配 AGY 原生会话需开启）。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showSpeed",
+        "title": "显示生成速度（t/s）",
+        "description": "显示最近一轮或当前步的生成速率。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showTtft",
+        "title": "显示首字时间（TTFT）",
+        "description": "仅 Claude 思考/工具首块与 Codex 已完成轮次有精确首字时间；AGY 固定显示 -。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "showContext",
+        "title": "显示上下文占用",
+        "description": "显示当前已用上下文与模型/压缩窗口占比。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showCache",
+        "title": "显示缓存命中率",
+        "description": "显示累计缓存读占总输入的百分比。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showTokens",
+        "title": "显示累计 token",
+        "description": "显示主会话累计输入与输出 token 总量（万/亿）。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "showCost",
+        "title": "显示会话花费",
+        "description": "仅直连 Claude 退出写盘后有可信费用，3p / Codex / AGY 自动隐藏。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "showTurnTime",
+        "title": "显示本轮耗时",
+        "description": "显示当前轮或最近一轮耗时。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "showTotalTime",
+        "title": "显示累计耗时",
+        "description": "显示本会话各轮纯执行耗时之和（不含空闲间隔）。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "hideWhenIdle",
+        "title": "无会话时隐藏状态栏",
+        "description": "当前工作区未检测到 Claude / Codex / AGY 会话时隐藏所有状态栏条目。",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "speed",
+        "text": "本轮 -",
+        "tone": "neutral",
+        "tooltip": "生成速度（点击刷新）",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "ttft",
+        "tone": "neutral",
+        "tooltip": "首字时间",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "context",
+        "text": "上下文 -",
+        "tone": "neutral",
+        "tooltip": "上下文占用",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "cache",
+        "text": "缓存命中 -",
+        "tone": "neutral",
+        "tooltip": "缓存命中率",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "token",
+        "tone": "neutral",
+        "tooltip": "累计 token",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "cost",
+        "tone": "neutral",
+        "tooltip": "会话花费",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "turn-time",
+        "text": "本轮 -",
+        "tone": "neutral",
+        "tooltip": "本轮耗时",
+        "command": "session-stats.refresh"
+      },
+      {
+        "id": "total-time",
+        "tone": "neutral",
+        "tooltip": "累计耗时",
+        "command": "session-stats.refresh"
+      }
+    ]
+  }
+}
