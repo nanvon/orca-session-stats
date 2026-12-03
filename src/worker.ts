@@ -333,15 +333,12 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     }
 
     const hasExplicitSessionId = sorted.some((a) => Boolean(a.sessionId))
-    if (!hasExplicitSessionId && config.enableCwdFallback && focusedCwd && (supported.length === 0 || supported.length === 1)) {
-      const preferred = supported.length === 1 ? supported[0].agent : null
-      const byCwd = lookupByCwdCached(focusedCwd, preferred, forceLookup)
-      if (byCwd) {
-        const single = supported.length === 1 ? supported[0] : null
-        // 新开对话尚未产生新记录时，不把开启前的旧文件当作当前会话
-        if (!single || byCwd.mtimeMs >= single.stateStartedAt - 5000) {
-          return { located: byCwd, activeAgent: findMatchingAgentForSession(byCwd) ?? supported[0] ?? null }
-        }
+    if (!hasExplicitSessionId && config.enableCwdFallback && focusedCwd && supported.length === 1) {
+      const single = supported[0]
+      const byCwd = lookupByCwdCached(focusedCwd, single.agent, forceLookup)
+      // 新开对话尚未产生新记录时，不把开启前的旧文件当作当前会话
+      if (byCwd && byCwd.mtimeMs >= single.stateStartedAt - 5000) {
+        return { located: byCwd, activeAgent: findMatchingAgentForSession(byCwd) ?? single }
       }
     }
 

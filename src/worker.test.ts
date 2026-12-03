@@ -499,6 +499,25 @@ describe('statusBar formatting and worker state machine (H3, H4, M4)', () => {
       } finally {
         await worker.deactivate()
       }
+
+      // agents.list 为空（例如新开空对话尚未触发任何 agent）时，也不得捞取历史会话
+      const emptyHost = mockHost({
+        results: {
+          'workspace.list': { workspaces: [{ id: 'ws-1', name: 'repo', branch: 'main', path: wsDir }] },
+          'workspace.readContext': { workspaceId: 'ws-1', branch: 'main', displayName: 'repo', terminals: [] },
+          'agents.list': () => ({ agents: [] }),
+          'statusBar.update': { ok: true }
+        }
+      })
+      const emptyWorker = await mountWorker(main, { host: emptyHost })
+      try {
+        const updates = emptyHost.callsOf('statusBar.update') as { id: string; text?: string; visible?: boolean }[]
+        const lastContext = [...updates].reverse().find((u) => u.id === 'context')
+        assert.equal(lastContext?.visible, false)
+        assert.equal(lastContext?.text, undefined)
+      } finally {
+        await emptyWorker.deactivate()
+      }
     } finally {
       process.env.HOME = origHome
       fs.rmSync(tmpHome, { recursive: true, force: true })
