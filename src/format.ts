@@ -1,8 +1,10 @@
-import type { ParsedSessionStats, StatusBarPatch } from './parsers/types'
+import type { ParsedSessionStats, StatusBarPatch, StatusBarTone } from './parsers/types'
 
 const MAX_STATUS_TEXT = 64
 const MAX_STATUS_TOOLTIP = 256
 const NO_DATA = '-'
+const CONTEXT_WARNING_TOKENS = 200_000
+const CONTEXT_DANGER_TOKENS = 300_000
 
 export type SessionStatsDisplayConfig = {
   refreshMode: 'event' | 'live'
@@ -61,6 +63,13 @@ export function formatTokensCn(value: number): string {
 function clampText(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text
   return `${text.slice(0, Math.max(0, maxLen - 1))}…`
+}
+
+function resolveContextTone(contextTokens: number | null): StatusBarTone {
+  if (contextTokens === null) return 'neutral'
+  if (contextTokens >= CONTEXT_DANGER_TOKENS) return 'danger'
+  if (contextTokens >= CONTEXT_WARNING_TOKENS) return 'warning'
+  return 'neutral'
 }
 
 function agentLabel(agent: ParsedSessionStats['agent']): string {
@@ -184,7 +193,7 @@ export function formatStatusBarItems(input: FormatViewInput): StatusBarPatch[] {
     cfg.showContext
       ? {
           id: 'context',
-          tone: 'neutral',
+          tone: resolveContextTone(stats.contextTokens),
           text: clampText(contextText, MAX_STATUS_TEXT),
           tooltip: detailTip,
           visible: true

@@ -388,6 +388,48 @@ describe('statusBar formatting and worker state machine (H3, H4, M4)', () => {
     for (const p of full) assert.equal(p.tone ?? 'neutral', 'neutral')
   })
 
+  test('sets context tone to warning at 200k and danger at 300k', () => {
+    const base: ParsedSessionStats = {
+      agent: 'claude',
+      sessionId: 'tone-test',
+      filePath: '/tmp/tone.jsonl',
+      model: 'claude-sonnet-4-6',
+      cwd: '/repo',
+      startedAt: 1000,
+      updatedAt: 2000,
+      streaming: false,
+      tps: 50,
+      turnTps: 50,
+      ttftMs: 500,
+      activeTurnStartedAt: null,
+      lastActivityAt: 2000,
+      turnMs: 1000,
+      totalTurnMs: 1000,
+      contextTokens: 0,
+      contextWindow: 1_000_000,
+      inputTokens: 100,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      outputTokens: 50,
+      costUsd: null
+    }
+
+    const getContextTone = (tokens: number | null) =>
+      formatStatusBarItems({
+        stats: { ...base, contextTokens: tokens },
+        streaming: false,
+        liveMs: null,
+        workspaceName: 'daily'
+      }).find((p) => p.id === 'context')?.tone
+
+    assert.equal(getContextTone(null), 'neutral')
+    assert.equal(getContextTone(199_999), 'neutral')
+    assert.equal(getContextTone(200_000), 'warning')
+    assert.equal(getContextTone(299_999), 'warning')
+    assert.equal(getContextTone(300_000), 'danger')
+    assert.equal(getContextTone(500_000), 'danger')
+  })
+
   test('ignores unrelated unsupported agent working state and stops ticking on done', async () => {
     let claudeState: 'working' | 'waiting' | 'done' = 'done'
     const host = mockHost({
